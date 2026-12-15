@@ -216,18 +216,12 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);font-si
   <section class="step" id="view-exp" hidden>
     <div><h1 data-t="eTitle"></h1><p class="lede" data-t="eLede"></p></div>
     <form id="exp-form" class="qs" novalidate>
-      <div class="q"><label class="ql" for="e1" data-t="e1q"></label>
-        <div class="numrow"><input id="e1" class="num" type="text" inputmode="numeric" maxlength="4" autocomplete="off"><span class="unit" data-t="e1u"></span></div>
-        <p class="err" id="err-e1" hidden></p></div>
       <div class="q"><label class="ql" for="e2" data-t="e2q"></label>
         <div class="numrow"><input id="e2" class="num" type="text" inputmode="numeric" maxlength="12" autocomplete="off"><span class="unit" id="e2u"></span></div>
         <p class="err" id="err-e2" hidden></p></div>
       <div class="q"><label class="ql" for="e3" data-t="e3q"></label><p class="qhint" data-t="e3h"></p>
         <div class="numrow"><input id="e3" class="num" type="number" step="1" min="-50" max="300" autocomplete="off"><span class="unit" data-t="e3u"></span></div>
         <p class="err" id="err-e3" hidden></p></div>
-      <div class="q"><label class="ql" for="e4" data-t="e4q"></label>
-        <div class="numrow"><input id="e4" class="num" type="text" inputmode="numeric" maxlength="3" autocomplete="off"><span class="unit" data-t="e4u"></span></div>
-        <p class="err" id="err-e4" hidden></p></div>
       <div class="actions"><button class="btn" id="exp-next" type="submit" data-t="next"></button></div>
     </form>
   </section>
@@ -330,7 +324,7 @@ const LOG_URL = "";   // Apps Script web app URL (…/exec). Empty = no logging.
 const CONTACT = "";   // e-mail or Telegram for questions; empty = the line is not shown
 
 /* ===== Design constants ===== */
-const VERSION = "v7";
+const VERSION = "v73";
 /* Two groups 1:1. placebo (G=0): neutral text on how the AI block works; roi (G=1): World Bank signal ≈25% + break-even line */
 const GROUPS = ["placebo", "roi"];
 const GROUP_DIGIT = { placebo: "0", roi: "1" };
@@ -345,7 +339,7 @@ const MONEY = {
 };
 /* monthly income midpoints for the break-even line; 0 = no income */
 const INCOME_MID = { ru:[35000,75000,150000,250000,0], en:[350,750,1750,4000,0], es:[350,750,1750,4000,0] };
-const ROI_ANSWER = { c1:1, c2:1 };   /* index of the correct option */
+const ROI_ANSWER = { c1:1, c2:2 };   /* index of the correct option */
 const ATAI_KEYS = ["a1","a2","a3","attn","a4","a5"];   /* screen order; the code stores a1–a5, then attn */
 const OTHER = 6, NONE = 7;   /* indexes in the programme list */
 
@@ -361,29 +355,29 @@ ru:{
  consentText:"Исследование о том, как люди выбирают программы бизнес-образования. Опрос займёт около 15 минут. Программа в опросе вымышленная, платить ничего не нужно. Участие добровольное, прервать его можно в любой момент. Ответы анонимны и используются только в обобщённом виде.",
  contact:c=>`Вопросы об исследовании: ${c}`,
  consent:"Мне есть 18 лет, я прочитал(а) условия и участвую добровольно",
- qRole:"Чем вы сейчас занимаетесь?", roles:["Учусь","Работаю специалистом","Руковожу командой","Веду свой бизнес"],
+ qRole:"Чем вы сейчас занимаетесь?", roles:["Учусь","Работаю специалистом","Руковожу командой","Веду свой бизнес","Другое"],
  qAge:"Ваш возраст, полных лет", ageErr:"Введите число от 18 до 80",
  qSex:"Ваш пол", sexes:["Женский","Мужской","Предпочитаю не указывать"],
  qProg:"На какой программе или курсе по бизнесу и управлению вы сейчас учитесь?", qProgHint:"Можно выбрать несколько вариантов.",
  progs:["Короткий курс или интенсив","Программа повышения квалификации","Программа профессиональной переподготовки","MBA или Executive MBA","Магистратура по бизнесу или управлению","Бакалавриат по бизнесу или управлению","Другое","Сейчас не учусь"], progOtherPh:"Укажите программу",
  qWork:"Ваш опыт работы", works:["Нет","До 1 года","1-3 года","Больше 3 лет"],
  qIncome:"Ваш доход в месяц", incomes:["до 50 000 ₽","50-100 тыс. ₽","100-200 тыс. ₽","больше 200 тыс. ₽","Сейчас нет дохода"],
- qPayer:"Кто, скорее всего, оплачивал бы такую программу?", payers:["Я сам(а)","Семья","Работодатель","Грант или стипендия","Не знаю"],
+ qPayer:"Если бы вы пошли на программу бизнес-образования, например на переподготовку по менеджменту, кто, скорее всего, оплачивал бы её?", payers:["Я сам(а)","Семья","Работодатель","Грант или стипендия","Не знаю"],
  qGenai:"Как часто вы пользуетесь генеративным ИИ (ChatGPT, GigaChat, YandexGPT, DeepSeek и др.)?", genais:["Никогда","Реже раза в месяц","Несколько раз в месяц","Несколько раз в неделю","Каждый день"],
- qPilot:"Вы уже проходили этот или похожий опрос с выбором версии программы в ноябре 2026?", pilots:["Да","Нет","Не помню"],
+ qPilot:"Вы уже проходили этот опрос раньше: в ноябре или 12 декабря 2026 года?", pilots:["Да","Нет","Не помню"],
  qMot:"Чего вы хотите достичь с помощью обучения бизнесу и управлению?", qMotHint:"Оцените каждый пункт от 1 до 7.", motLo:"1 = совсем не важно", motHi:"7 = очень важно",
  mots:["Развить аналитические способности","Больше узнать об управлении бизнесом","Освоить практические методы управления","Лучше справляться с текущей работой","Расширить возможности для смены карьеры","Завести новые деловые контакты","Увеличить доход","Получить диплом или сертификат"],
  next:"Дальше", fillAll:"Ответьте на все вопросы и подтвердите согласие",
 
  rTitle:"Прежде чем перейти к программе",
- rDef:"Договоримся о терминах. ROI (окупаемость инвестиций) показывает, сколько дополнительного дохода приносит вложение по сравнению с его стоимостью:",
- rFormula:"ROI = (дополнительный доход - затраты) / затраты × 100%",
- rDef2:"Срок окупаемости показывает, за какое время дополнительный доход покроет затраты. Решите две короткие задачи на эти понятия.",
- c1q:"Задача 1. Кофемашина для кафе стоила 50 000 ₽ и приносит 10 000 ₽ дополнительной прибыли в месяц. Через сколько месяцев она окупится?",
- c1opts:["2 месяца","5 месяцев","10 месяцев","50 месяцев"], c1exp:"50 000 / 10 000 = 5 месяцев",
- c2q:"Задача 2. Компания вложила в рекламу 200 000 ₽ и получила 260 000 ₽ дополнительной выручки. Каков ROI этого вложения?",
- c2opts:["13%","30%","60%","130%"], c2exp:"(260 000 - 200 000) / 200 000 × 100% = 30%",
- check:"Проверить ответы", pickEach:"Выберите ответ в каждой задаче",
+ rDef:"В этом исследовании мы используем понятие воспринимаемой окупаемости обучения, или воспринимаемого ROI.",
+ rFormula:"Воспринимаемый ROI: ваша оценка того, насколько вложения в программу (деньги и время) вернутся к вам за счёт роста дохода, новой должности или других выгод.",
+ rDef2:"Ответьте на два коротких вопроса, чтобы проверить, что определение понятно.",
+ c1q:"Вопрос 1. Что в этом исследовании называется воспринимаемым ROI?",
+ c1opts:["Рейтинг программы среди работодателей","Ваша оценка того, окупятся ли для вас вложения в обучение","Стоимость программы","Средняя зарплата выпускников программы"], c1exp:"воспринимаемый ROI означает вашу собственную оценку того, окупятся ли для вас вложения в обучение",
+ c2q:"Вопрос 2. Какой из примеров описывает воспринимаемый ROI?",
+ c2opts:["Курс длится три месяца","Занятия проходят по выходным","Человек считает, что после обучения получит повышение и вернёт потраченные деньги","Университет сообщает, сколько студентов учится на курсе"], c2exp:"воспринимаемый ROI описывает третий пример: человек сам оценивает, вернутся ли к нему вложения в обучение",
+ check:"Проверить ответы", pickEach:"Выберите ответ на каждый вопрос",
  fbOk:e=>`Верно: ${e}.`, fbRetry:e=>`Неверно. Пояснение: ${e}. Выберите ответ ещё раз.`, fbFail:e=>`Неверно. Правильный ответ: ${e}.`,
 
  eTitle:"Как вы представляете себе рынок",
@@ -396,8 +390,8 @@ ru:{
  errRange:(a,b)=>`Введите целое число от ${a} до ${b}`, errSal:"Введите сумму цифрами, например 120000",
 
  aTitle:"Отношение к искусственному интеллекту",
- aLede:"Насколько вы согласны с каждым утверждением? 0 = полностью не согласен(на), 10 = полностью согласен(на).",
- aLo:"0 = полностью не согласен(на)", aHi:"10 = полностью согласен(на)",
+ aLede:"Насколько вы согласны с каждым утверждением? 1 = полностью не согласен(на), 7 = полностью согласен(на).",
+ aLo:"1 = полностью не согласен(на)", aHi:"7 = полностью согласен(на)",
  atai:{ a1:"Я боюсь искусственного интеллекта.", a2:"Я доверяю искусственному интеллекту.", a3:"Искусственный интеллект уничтожит человечество.",
         attn:"Чтобы показать, что вы читаете внимательно, выберите 7.", a4:"Искусственный интеллект принесёт пользу человечеству.",
         a5:"Искусственный интеллект приведёт к потере множества рабочих мест." },
@@ -431,7 +425,7 @@ ru:{
  inc1:"8 модулей по расписанию", inc2:"итоговый проект и диплом", inc3:"3 модуля ИИ-блока", inc4:"ИИ-ассистент на весь срок обучения",
  pick:"Выбрать эту версию", picked:"Ваш выбор", notPicked:"Не выбрано",
  certQ:"Насколько вы уверены, что в реальности выбрали бы именно эту версию?",
- certLo:"1 = совсем не уверен(а)", certHi:"10 = полностью уверен(а)", certHint:"Выберите число от 1 до 10",
+ certLo:"1 = совсем не уверен(а)", certHi:"7 = полностью уверен(а)", certHint:"Выберите число от 1 до 7",
 
  dTitle:"Спасибо, выбор записан", chosen:(v,p)=>`Вы выбрали: ${v}, ${p}.`,
  dLede:"Последний шаг: анкета, около 6 минут. Ответы попадут в исследование, только если вы её заполните.",
@@ -447,7 +441,7 @@ ru:{
 const CODES = { pilot:[1,0,2] };
 
 /* ===== State ===== */
-const KEY = "nirma-wtp-v7";
+const KEY = "nirma-wtp-v73";
 const STAGES = ["profile","roi","exp","atai","program","done"];
 function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
@@ -525,9 +519,9 @@ function scaleRow(box, name, label, from, to, current, onPick, wide){
 function showErr(id, msg){ const e=$("err-"+id); if(!e) return; e.hidden=!msg; e.textContent=msg||""; $(id).setAttribute("aria-invalid", msg?"true":"false"); }
 
 /* ===== Code string: fields joined with "." =====
-   1 id  2 g+src (0/1 + c card / r random)  3 choice 0/1  4 cert 1–9, A=10  5 lang  6 role+income
-   7 mot (8 digits 1–7)  8 prog (8 flags)  9 age(2)+sex+work+payer+genai+pilot  10 roi_c1+roi_c2 (1/2/0)
-   11 exp_emp,exp_sal,b0,exp_hours  12 atai1–5+attn (0–9, A=10)  13 sec_pre,sec_prog  14 chk = Σ char codes of fields 1–13 joined with "." mod 97
+   1 id  2 g+src (0/1 + c card / r random)  3 choice 0/1  4 cert 1–7  5 lang  6 role(0–4)+income
+   7 mot (8 digits 1–7)  8 prog (8 flags)  9 age(2)+sex+work+payer+genai+pilot  10 roi_c1+roi_c2: perceived-ROI comprehension (1/2/0)
+   11 x,exp_sal,b0,x (exp_emp and exp_hours dropped in v73)  12 atai1–5+attn (1–7)  13 sec_pre,sec_prog  14 chk = Σ char codes of fields 1–13 joined with "." mod 97
    optional tail: ~other programme text (not covered by chk) */
 function checksum(s){ let n=0; for (let i=0;i<s.length;i++) n+=s.charCodeAt(i); return String(n%97).padStart(2,"0"); }
 function secs(a,b){ const x=Date.parse(a), y=Date.parse(b); return (isNaN(x)||isNaN(y)) ? null : Math.max(0, Math.round((y-x)/1000)); }
@@ -682,7 +676,7 @@ function tickets(t){
   });
   $("cert").hidden = !S.choice;
   const box=$("cert-scale"); box.innerHTML="";
-  scaleRow(box, "cert", null, 1, 10, S.certPick ?? null, v=>{ S.certPick=v; save(); $("cert-hint").hidden=true; }, true);
+  scaleRow(box, "cert", null, 1, 7, S.certPick ?? null, v=>{ S.certPick=v; save(); $("cert-hint").hidden=true; });
 }
 
 /* ===== Screen 8: hand-off ===== */
@@ -732,12 +726,12 @@ function render(){
   renderRoi(t);
 
   /* expectations */
-  ["e1","e2","e3","e4"].forEach(k=>{ $(k).value = S.eRaw[k] ?? ""; });
+  ["e2","e3"].forEach(k=>{ $(k).value = S.eRaw[k] ?? ""; });
   $("e2u").textContent = t.e2u;
 
   /* ATAI */
   const ab=$("atai"); ab.innerHTML="";
-  ATAI_KEYS.forEach(k=>scaleRow(ab, "atai-"+k, t.atai[k], 0, 10, S.a[k] ?? null, v=>{ S.a[k]=v; save(); $("atai-hint").hidden=true; }, true));
+  ATAI_KEYS.forEach(k=>scaleRow(ab, "atai-"+k, t.atai[k], 1, 7, S.a[k] ?? null, v=>{ S.a[k]=v; save(); $("atai-hint").hidden=true; }));
 
   /* program */
   timetable(t); condBlock(t);
@@ -779,14 +773,14 @@ $("profile-form").addEventListener("submit",e=>{
   go("roi");
 });
 $("roi-next").addEventListener("click", roiNext);
-["e1","e2","e3","e4"].forEach(k=>{
+["e2","e3"].forEach(k=>{
   $(k).addEventListener("input",()=>{ if (readExp(k)!==null) showErr(k,null); });
   $(k).addEventListener("blur",()=>{ if ($(k).value.trim() && readExp(k)===null) showErr(k, expRules()[k].msg); });
 });
 $("exp-form").addEventListener("submit",e=>{
   e.preventDefault();
   let first=null;
-  ["e1","e2","e3","e4"].forEach(k=>{ const ok=readExp(k)!==null; showErr(k, ok ? null : expRules()[k].msg); if (!ok && !first) first=$(k); });
+  ["e2","e3"].forEach(k=>{ const ok=readExp(k)!==null; showErr(k, ok ? null : expRules()[k].msg); if (!ok && !first) first=$(k); });
   if (first){ first.scrollIntoView({block:"center"}); first.focus({preventScroll:true}); return; }
   go("atai");
 });
