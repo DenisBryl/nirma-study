@@ -196,41 +196,29 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);font-si
     </form>
   </section>
 
-  <!-- Screen 2: ROI definition and two comprehension tasks -->
+  <!-- Screen 3, ROI group only: definition of perceived ROI and one comprehension question. Shown after b0 and ATAI, so both groups answer those under identical conditions -->
   <section class="step" id="view-roi" hidden>
     <div>
       <h1 data-t="rTitle"></h1>
-      <p class="lede" data-t="rDef"></p>
       <p class="formula" data-t="rFormula"></p>
-      <p class="formula" data-t="rFormula2"></p>
+      <p class="qhint" data-t="rSource" style="margin:10px 0 0"></p>
     </div>
-    <div><h2 data-t="rCheck"></h2><p class="lede" data-t="rDef2"></p></div>
+    <div><h2 data-t="rCheck"></h2></div>
     <div class="task"><p class="ql" data-t="c1q"></p><div class="chips" id="c1"></div><p class="fb" id="fb-c1" hidden></p></div>
-    <div class="task"><p class="ql" data-t="c2q"></p><div class="chips" id="c2"></div><p class="fb" id="fb-c2" hidden></p></div>
     <div class="actions">
       <button class="btn" id="roi-next" type="button"></button>
       <span class="hint warn" id="roi-hint" data-t="pickEach" hidden></span>
     </div>
   </section>
 
-  <!-- Screen 3: expectations (E1–E4); E3 is the prior b0 -->
-  <section class="step" id="view-exp" hidden>
-    <div><h1 data-t="eTitle"></h1><p class="lede" data-t="eLede"></p></div>
-    <form id="exp-form" class="qs" novalidate>
-      <div class="q"><label class="ql" for="e2" data-t="e2q"></label>
-        <div class="numrow"><input id="e2" class="num" type="text" inputmode="numeric" maxlength="12" autocomplete="off"><span class="unit" id="e2u"></span></div>
-        <p class="err" id="err-e2" hidden></p></div>
-      <div class="q"><label class="ql" for="e3" data-t="e3q"></label><p class="qhint" data-t="e3h"></p>
-        <div class="numrow"><input id="e3" class="num" type="number" step="1" min="-50" max="300" autocomplete="off"><span class="unit" data-t="e3u"></span></div>
-        <p class="err" id="err-e3" hidden></p></div>
-      <div class="actions"><button class="btn" id="exp-next" type="submit" data-t="next"></button></div>
-    </form>
-  </section>
-
-  <!-- Screen 4: attitudes towards AI (ATAI, 0–10) with the attention item between A3 and A4 -->
+  <!-- Screen 2, both groups: prior belief b0 (e3), then attitudes towards AI (ATAI, 1–7) with the attention item between A3 and A4 -->
   <section class="step" id="view-atai" hidden>
-    <div><h1 data-t="aTitle"></h1><p class="lede" data-t="aLede"></p></div>
+    <div><h1 data-t="aTitle"></h1></div>
+    <div class="q"><label class="ql" for="e3" data-t="e3q"></label><p class="qhint" data-t="e3h"></p>
+      <div class="numrow"><input id="e3" class="num" type="number" step="1" min="-50" max="300" autocomplete="off"><span class="unit" data-t="e3u"></span></div>
+      <p class="err" id="err-e3" hidden></p></div>
     <div>
+      <p class="ql" data-t="aLede" style="margin-bottom:12px"></p>
       <div class="ends" aria-hidden="true" style="margin-bottom:12px"><span data-t="aLo"></span><span data-t="aHi"></span></div>
       <div class="rows" id="atai"></div>
     </div>
@@ -259,6 +247,7 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);font-si
       <p id="cond-text"></p>
       <p class="big" id="cond-line"></p>
       <small id="cond-note"></small>
+      <small id="cond-src"></small>
     </div>
 
     <div>
@@ -325,13 +314,13 @@ const LOG_URL = "";   // Apps Script web app URL (…/exec). Empty = no logging.
 const CONTACT = "";   // e-mail or Telegram for questions; empty = the line is not shown
 
 /* ===== Design constants ===== */
-const VERSION = "v73";
+const VERSION = "v75";
 /* Two groups 1:1. placebo (G=0): neutral text on how the AI block works; roi (G=1): World Bank signal ≈25% + break-even line */
 const GROUPS = ["placebo", "roi"];
 const GROUP_DIGIT = { placebo: "0", roi: "1" };
-/* Opaque tokens for printed cards: #q4 → placebo, #q7 → roi. Nothing on screen names the group.
+/* Tokens: #q1 → placebo (control), #q2 → roi (treatment); the old #q4 and #q7 still work. Nothing on screen names the group.
    #preview shows the group and gives a TEST- id; #reset clears saved progress. */
-const CARD = { q4: "placebo", q7: "roi" };
+const CARD = { q1: "placebo", q2: "roi", q4: "placebo", q7: "roi" };
 
 const MONEY = {
   ru: { base:100000, ai:120000, salMax:10000000, fmt:n=>new Intl.NumberFormat("ru-RU").format(n)+" ₽" },
@@ -340,7 +329,7 @@ const MONEY = {
 };
 /* monthly income midpoints for the break-even line; 0 = no income */
 const INCOME_MID = { ru:[35000,75000,150000,250000,0], en:[350,750,1750,4000,0], es:[350,750,1750,4000,0] };
-const ROI_ANSWER = { c1:1, c2:0 };   /* index of the correct option */
+const ROI_ANSWER = { c1:1 };   /* index of the correct option */
 const ATAI_KEYS = ["a1","a2","a3","attn","a4","a5"];   /* screen order; the code stores a1–a5, then attn */
 const OTHER = 6, NONE = 7;   /* indexes in the programme list */
 
@@ -371,34 +360,25 @@ ru:{
  next:"Дальше", fillAll:"Ответьте на все вопросы и подтвердите согласие",
 
  rTitle:"Прежде чем перейти к программе",
- rDef:"В исследовании используются два понятия.",
  rFormula:"Воспринимаемый ROI: ваша оценка того, насколько вложения в программу (деньги и время) вернутся к вам за счёт роста дохода, новой должности или других выгод.",
- rFormula2:"Уровень интеграции ИИ: насколько ИИ встроен в обучение. При высоком уровне преподаватели применяют ИИ, поддерживают работу студентов с ним и дают обратную связь с его помощью, а инструменты включены в программу и задания. При низком уровне ИИ-сервис доступен студентам, но не связан с занятиями, или используется только в административных процессах.",
- rCheck:"Проверьте, как вы поняли определения",
- rDef2:"Чтобы перейти дальше, выберите по одному ответу в каждом вопросе.",
- c1q:"1. Что в исследовании понимается под воспринимаемым ROI?",
+ rSource:"Источник: определение адаптировано по Côté, Skinkle и Motte (2008), Canadian Journal of Higher Education, 38(2).",
+ rCheck:"Проверьте, как вы поняли определение",
+ c1q:"Что в исследовании понимается под воспринимаемым ROI?",
  c1opts:["Официальный рейтинг программы и её стоимость","Ваша оценка того, насколько вложения в программу вернутся к вам","Средняя зарплата выпускников, которую сообщает университет"], c1exp:"воспринимаемый ROI означает вашу собственную оценку того, вернутся ли к вам вложения в программу",
- c2q:"2. Какие признаки соответствуют высокому уровню интеграции ИИ в программу?",
- c2opts:["Преподаватели применяют ИИ, поддерживают работу студентов с ним, дают обратную связь с его помощью, а инструменты включены в программу и задания","Студентам доступен ИИ-сервис, но он не связан с занятиями, обратной связью или заданиями","Университет использует ИИ только в административных процессах"], c2exp:"при высоком уровне интеграции ИИ включён в занятия, задания и обратную связь преподавателей",
- check:"Проверить ответы", pickEach:"Выберите ответ на каждый вопрос",
+ check:"Проверить ответ", pickEach:"Выберите ответ",
  fbOk:e=>`Верно: ${e}.`, fbRetry:e=>`Неверно. Пояснение: ${e}. Выберите ответ ещё раз.`, fbFail:e=>`Неверно. Правильный ответ: ${e}.`,
 
- eTitle:"Как вы представляете себе рынок",
- eLede:"Точных ответов здесь нет, нам важно ваше мнение. Пишите число, даже если не уверены.",
- e1q:"Как вы думаете, какая доля выпускников программ переподготовки по менеджменту находит работу по специальности в течение 6 месяцев после окончания?", e1u:"%",
- e2q:"Какую зарплату в месяц вы ожидали бы через год после окончания программы переподготовки по менеджменту?", e2u:"₽ в месяц",
- e3q:"Как вы думаете, на сколько процентов выше зарплата в вакансиях менеджеров и специалистов (не ИТ), где требуются навыки работы с генеративным ИИ, по сравнению с похожими вакансиями без этого требования?",
- e3h:"Если считаете, что ниже, укажите отрицательное число.", e3u:"%",
- e4q:"Сколько часов в неделю, по-вашему, требует программа переподготовки, совмещённая с работой или учёбой?", e4u:"часов в неделю",
- errRange:(a,b)=>`Введите целое число от ${a} до ${b}`, errSal:"Введите сумму цифрами, например 120000",
+ e3q:"На ваш взгляд, на сколько процентов выше зарплата у менеджеров и специалистов (не ИТ), которые владеют навыками работы с генеративным ИИ, по сравнению с теми, кто ими не владеет?",
+ e3h:"Точного ответа здесь нет, нам важно ваше мнение. Если разницы нет, поставьте 0. Если считаете, что ниже, укажите отрицательное число.", e3u:"%",
+ errRange:(a,b)=>`Введите целое число от ${a} до ${b}`,
 
  aTitle:"Отношение к искусственному интеллекту",
- aLede:"Насколько вы согласны с каждым утверждением? 1 = полностью не согласен(на), 7 = полностью согласен(на).",
+ aLede:"Насколько вы согласны с каждым утверждением?",
  aLo:"1 = полностью не согласен(на)", aHi:"7 = полностью согласен(на)",
  atai:{ a1:"Я боюсь искусственного интеллекта.", a2:"Я доверяю искусственному интеллекту.", a3:"Искусственный интеллект уничтожит человечество.",
         attn:"Чтобы показать, что вы читаете внимательно, выберите 7.", a4:"Искусственный интеллект принесёт пользу человечеству.",
         a5:"Искусственный интеллект приведёт к потере множества рабочих мест." },
- fillRows:"Ответьте на каждое утверждение",
+ fillRows:"Ответьте на каждый вопрос",
 
  progName:"Программа профессиональной переподготовки по менеджменту",
  progLede:"Для тех, кто принимает решения в бизнесе: стратегия, финансы, клиенты и команда на реальных кейсах.",
@@ -416,11 +396,13 @@ ru:{
    ? `Доплата за ИИ-блок: ${extra}. Она окупится за год, если после программы вы будете зарабатывать хотя бы на ${monthly} в месяц больше.`
    : `Доплата за ИИ-блок: ${extra}. Она окупится за год, если ваш доход вырастет хотя бы на ${monthly} в месяц. Это около ${pct}% от вашего дохода сейчас.`,
  roiNote:"Это расчёт точки окупаемости, а не обещание роста дохода.",
+ roiSrc:"Источник: Всемирный банк, Policy Research Working Paper 11313, Click, Code, Earn: The Returns to Digital Skills, 2026.",
  /* condition block, G = 0 */
  plTitle:"Как устроен ИИ-блок?",
  plText:"ИИ-блок построен на больших языковых моделях, то есть на системах, которые обучаются на больших массивах текстов; первые такие модели были описаны в 2017-2018 годах. Занятия блока проходят в формате кейс-симуляций: студенты разбирают управленческие ситуации вместе с ИИ-ассистентом, а обсуждение ведёт преподаватель программы.",
  plLine:"Модули ИИ-блока проходят в 3-м, 6-м и 9-м месяцах программы. Каждый модуль длится 8 часов: четыре вечера по два часа, в те же дни, что и основные занятия.",
  plNote:"Задания выполняются в учебной среде программы, устанавливать ничего не нужно.",
+ plSrc:"Источник: Vaswani и др., Attention Is All You Need, 2017; Devlin и др., BERT: Pre-training of Deep Bidirectional Transformers, 2018.",
 
  chooseTitle:"Какую версию вы бы выбрали?",
  cheap:"В опросах люди часто выбирают более дорогой вариант, чем выбрали бы, если бы платили на самом деле. Пожалуйста, выбирайте так, как если бы эту сумму вы или ваша семья действительно платили сейчас. Выбор один, изменить его потом нельзя.",
@@ -436,7 +418,7 @@ ru:{
  codeLabel:"Ваш код участника. Если поле кода в анкете окажется пустым, скопируйте код кнопкой ниже и вставьте его туда.",
  copy:"Скопировать", copied:"Скопировано",
  footer:"Исследование НИРМА ФТМИ ИТМО о том, как выбирают программы бизнес-образования. Ответы анонимны и используются только в обобщённом виде.",
- groupName:{ placebo:"плацебо", roi:"ROI" },
+ groupName:{ placebo:"контрольная", roi:"ROI" },
  preview:(g,src)=>`Предпросмотр: группа ${g}, назначение ${src==="c"?"по карточке":"случайное"}. Код начинается с TEST.`
 }};
 
@@ -445,7 +427,7 @@ const CODES = { pilot:[1,0,2] };
 
 /* ===== State ===== */
 const KEY = "nirma-wtp-v73";
-const STAGES = ["profile","roi","exp","atai","program","done"];
+const STAGES = ["profile","atai","roi","program","done"];
 function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
 function rnd(n){
@@ -468,6 +450,8 @@ if (RESET) {
   try{ history.replaceState(null, "", location.pathname + location.search + "#" + tokens.filter(x=>x!=="reset").join("-")); }catch(e){}
 }
 let S = RESET ? {} : load();
+/* progress saved by an older version is dropped unless the program page has already been shown */
+if (S.v && S.v!==VERSION && !S.t_prog) S = {};
 S.v = VERSION;
 if (!S.id) S.id = PREVIEW ? "TEST-" + newId().slice(5) : newId();
 /* A card token assigns the group only until the program page has been shown; after that the group is fixed. */
@@ -480,7 +464,8 @@ S.lang = LANGS.find(l=>tokens.includes(l)) || (LANGS.includes(S.lang) ? S.lang :
 if (!STAGES.includes(S.stage)) S.stage = "profile";
 S.t_start = S.t_start || now();
 S.p = S.p || {}; S.e = S.e || {}; S.eRaw = S.eRaw || {}; S.a = S.a || {}; S.logged = S.logged || {};
-S.r = S.r || { c1:{ans:null,tries:0,res:null}, c2:{ans:null,tries:0,res:null} };
+S.r = S.r || { c1:{ans:null,tries:0,res:null} };
+if (S.stage==="roi" && S.group!=="roi") S.stage = "program";   /* the definition screen exists for the ROI group only */
 save();
 
 /* ===== Helpers ===== */
@@ -523,8 +508,8 @@ function showErr(id, msg){ const e=$("err-"+id); if(!e) return; e.hidden=!msg; e
 
 /* ===== Code string: fields joined with "." =====
    1 id  2 g+src (0/1 + c card / r random)  3 choice 0/1  4 cert 1–7  5 lang  6 role(0–4)+income
-   7 mot (8 digits 1–7)  8 prog (8 flags)  9 age(2)+sex+work+payer+genai+pilot  10 roi_c1+roi_c2: perceived-ROI comprehension (1/2/0)
-   11 x,exp_sal,b0,x (exp_emp and exp_hours dropped in v73)  12 atai1–5+attn (1–7)  13 sec_pre,sec_prog  14 chk = Σ char codes of fields 1–13 joined with "." mod 97
+   7 mot (8 digits 1–7)  8 prog (8 flags)  9 age(2)+sex+work+payer+genai+pilot  10 roi_c1 (ROI group: 1/2/0; control: x) + x
+   11 x,x,b0,x (exp_sal dropped in v75, which also marks the version)  12 atai1–5+attn (1–7)  13 sec_pre,sec_prog  14 chk = Σ char codes of fields 1–13 joined with "." mod 97
    optional tail: ~other programme text (not covered by chk) */
 function checksum(s){ let n=0; for (let i=0;i<s.length;i++) n+=s.charCodeAt(i); return String(n%97).padStart(2,"0"); }
 function secs(a,b){ const x=Date.parse(a), y=Date.parse(b); return (isNaN(x)||isNaN(y)) ? null : Math.max(0, Math.round((y-x)/1000)); }
@@ -542,7 +527,7 @@ function surveyCode(){
     Array.from({length:8},(_,k)=>d((p.mot||[])[k])).join(""),
     Array.from({length:8},(_,k)=>(p.prog||[]).includes(k) ? "1" : "0").join(""),
     (p.age!=null ? String(p.age) : "xx") + d(p.sex) + d(p.work) + d(p.payer) + d(p.genai) + d(p.pilot),
-    roiCode(S.r.c1) + roiCode(S.r.c2),
+    (S.group==="roi" ? roiCode(S.r.c1) : "x") + (S.r.c2 ? roiCode(S.r.c2) : "x"),
     ["e1","e2","e3","e4"].map(k=>d(S.e[k])).join(","),
     ["a1","a2","a3","a4","a5","attn"].map(k=>sym(S.a[k])).join(""),
     [secs(S.t_start,S.t_prog), secs(S.t_prog,S.t_choice)].map(d).join(",")
@@ -602,7 +587,7 @@ function missingProfile(){
 }
 function checkProfile(){ const ok=missingProfile()===null; $("profile-next").setAttribute("aria-disabled",String(!ok)); $("profile-hint").hidden=ok; }
 
-/* ===== Screen 2: ROI tasks ===== */
+/* ===== Screen 3 (ROI group): definition check ===== */
 function roiFeedback(t, k){
   const r=S.r[k], fb=$("fb-"+k), exp=t[k+"exp"];
   if (r.res==="ok"){ fb.hidden=false; fb.className="fb ok"; fb.textContent=t.fbOk(exp); }
@@ -610,9 +595,9 @@ function roiFeedback(t, k){
   else if (r.tries===1){ fb.hidden=false; fb.className="fb bad"; fb.textContent=t.fbRetry(exp); }
   else fb.hidden=true;
 }
-function roiResolved(){ return S.r.c1.res && S.r.c2.res; }
+function roiResolved(){ return !!S.r.c1.res; }
 function renderRoi(t){
-  ["c1","c2"].forEach(k=>{
+  ["c1"].forEach(k=>{
     const r=S.r[k];
     const cur = r.res==="ok" ? ROI_ANSWER[k] : r.res==="fail" ? null : r.ans;
     radioChips(k, t[k+"opts"], code=>{ S.r[k].ans=code; save(); $("roi-hint").hidden=true; }, cur, { disabled: !!r.res });
@@ -621,8 +606,8 @@ function renderRoi(t){
   $("roi-next").textContent = roiResolved() ? t.next : t.check;
 }
 function roiNext(){
-  if (roiResolved()){ go("exp"); return; }
-  const open=["c1","c2"].filter(k=>!S.r[k].res);
+  if (roiResolved()){ go("program"); return; }
+  const open=["c1"].filter(k=>!S.r[k].res);
   if (open.some(k=>S.r[k].ans==null)){ $("roi-hint").hidden=false; return; }
   open.forEach(k=>{
     const r=S.r[k]; r.tries+=1;
@@ -633,16 +618,8 @@ function roiNext(){
   save(); renderRoi(tx());
 }
 
-/* ===== Screen 3: expectations ===== */
-function expRules(){
-  const t=tx();
-  return {
-    e1:{min:0,max:100,msg:t.errRange(0,100)},
-    e2:{min:0,max:money().salMax,msg:t.errSal},
-    e3:{min:-50,max:300,msg:t.errRange(-50,300)},
-    e4:{min:0,max:60,msg:t.errRange(0,60)}
-  };
-}
+/* ===== Prior belief b0 ===== */
+function expRules(){ return { e3:{min:-50,max:300,msg:tx().errRange(-50,300)} }; }
 function readExp(k){
   const rule=expRules()[k], raw=$(k).value, v=parseNum(raw);
   S.eRaw[k]=raw; S.e[k] = (v!==null && v>=rule.min && v<=rule.max) ? v : null; save();
@@ -664,10 +641,10 @@ function condBlock(t){
     const inc=INCOME_MID[S.lang] ? INCOME_MID[S.lang][S.p.income ?? 4] || 0 : 0;
     const pct = inc ? new Intl.NumberFormat(S.lang==="ru"?"ru-RU":S.lang==="es"?"es-ES":"en-US",{maximumFractionDigits:1}).format(monthly/inc*100) : null;
     $("cond-title").textContent=t.roiTitle; $("cond-text").textContent=t.roiFact;
-    $("cond-line").textContent=t.roiCalc(m.fmt(extra), m.fmt(Math.ceil(monthly)), pct); $("cond-note").textContent=t.roiNote;
+    $("cond-line").textContent=t.roiCalc(m.fmt(extra), m.fmt(Math.ceil(monthly)), pct); $("cond-note").textContent=t.roiNote; $("cond-src").textContent=t.roiSrc;
   } else {
     $("cond-title").textContent=t.plTitle; $("cond-text").textContent=t.plText;
-    $("cond-line").textContent=t.plLine; $("cond-note").textContent=t.plNote;
+    $("cond-line").textContent=t.plLine; $("cond-note").textContent=t.plNote; $("cond-src").textContent=t.plSrc;
   }
 }
 function tickets(t){
@@ -695,7 +672,7 @@ function surveyLink(){
 /* ===== Render ===== */
 function view(){
   STAGES.forEach(s=>$("view-"+s).hidden = S.stage!==s);
-  const rail={profile:1,roi:2,exp:2,atai:2,program:3,done:4}[S.stage];
+  const rail={profile:1,atai:2,roi:2,program:3,done:4}[S.stage];
   ["s1","s2","s3","s4"].forEach((id,i)=>$(id).dataset.state = i+1<rail ? "done" : i+1===rail ? "on" : "");
   $("lang").hidden = !(LANGS.length>1 && S.stage==="profile");
 }
@@ -728,9 +705,8 @@ function render(){
   /* ROI tasks */
   renderRoi(t);
 
-  /* expectations */
-  ["e2","e3"].forEach(k=>{ $(k).value = S.eRaw[k] ?? ""; });
-  $("e2u").textContent = t.e2u;
+  /* prior belief */
+  $("e3").value = S.eRaw.e3 ?? "";
 
   /* ATAI */
   const ab=$("atai"); ab.innerHTML="";
@@ -773,24 +749,18 @@ $("profile-form").addEventListener("submit",e=>{
       : miss.startsWith("mot-") ? $(miss+"-1") : document.querySelector("#"+miss+" input");
     target.scrollIntoView({block:"center"}); target.focus({preventScroll:true}); return;
   }
-  go("roi");
+  go("atai");
 });
 $("roi-next").addEventListener("click", roiNext);
-["e2","e3"].forEach(k=>{
+["e3"].forEach(k=>{
   $(k).addEventListener("input",()=>{ if (readExp(k)!==null) showErr(k,null); });
   $(k).addEventListener("blur",()=>{ if ($(k).value.trim() && readExp(k)===null) showErr(k, expRules()[k].msg); });
 });
-$("exp-form").addEventListener("submit",e=>{
-  e.preventDefault();
-  let first=null;
-  ["e2","e3"].forEach(k=>{ const ok=readExp(k)!==null; showErr(k, ok ? null : expRules()[k].msg); if (!ok && !first) first=$(k); });
-  if (first){ first.scrollIntoView({block:"center"}); first.focus({preventScroll:true}); return; }
-  go("atai");
-});
 $("atai-next").addEventListener("click",()=>{
+  if (readExp("e3")===null){ showErr("e3", expRules().e3.msg); $("e3").scrollIntoView({block:"center"}); $("e3").focus({preventScroll:true}); return; }
   const miss=ATAI_KEYS.find(k=>S.a[k]==null);
-  if (miss){ $("atai-hint").hidden=false; const x=$("atai-"+miss+"-0"); x.scrollIntoView({block:"center"}); x.focus({preventScroll:true}); return; }
-  go("program");
+  if (miss){ $("atai-hint").hidden=false; const x=$("atai-"+miss+"-1"); x.scrollIntoView({block:"center"}); x.focus({preventScroll:true}); return; }
+  go(S.group==="roi" ? "roi" : "program");
 });
 document.querySelectorAll("[data-choice]").forEach(b=>b.addEventListener("click",()=>{
   if (S.choice) return;
